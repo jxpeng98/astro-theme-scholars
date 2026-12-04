@@ -204,9 +204,10 @@ macOS 27 上 Firefox 可能因[上游应用数据权限问题](https://bugzilla.
 更新前不要把 `.template-version` 改成目标版本，否则更新器会认为已经安装。
 
 `.template-sync.json` 中 `protected` 列出的路径会保留，默认包括站点配置、YAML 与
-BibTeX 数据、内容条目、项目与教学图片、头像、favicon 和环境变量文件。其他模板文件
-会被替换，改过代码的站点尤其需要检查 PR。未配置 `TEMPLATE_UPDATE_TOKEN` 时，工作流
-文件会跳过，需要手动更新。
+BibTeX 数据、内容条目、文章、项目与教学图片、头像、favicon、README 和环境变量文件。
+后续版本新增的保护路径同样会作用于已有站点：你可以添加路径，但不能取消模板默认的保护。
+其他模板文件会被替换，改过代码的站点尤其需要检查 PR。未配置 `TEMPLATE_UPDATE_TOKEN` 时，
+工作流文件会跳过，需要手动更新。
 
 旧站点先查看 `.template-version`：`v0.6.x` 需要按下文替换工作流；版本早于 `0.6.0`
 或文件不存在时，需要先迁移。
@@ -228,11 +229,11 @@ BibTeX 数据、内容条目、项目与教学图片、头像、favicon 和环�
 与 robots 文件，并保留受保护的个人内容。
 
 ```bash
-git switch -c chore/template-update-v0.9.0
+git switch -c chore/template-update-v0.9.1
 
 template_dir="$(mktemp -d)"
 template_dir="$(cd "$template_dir" && pwd -P)"
-git clone --depth 1 --branch v0.9.0 \
+git clone --depth 1 --branch v0.9.1 \
   https://github.com/jxpeng98/astro-theme-scholars.git \
   "$template_dir"
 
@@ -253,7 +254,7 @@ git diff
 
 不要通过 `--allow-unrelated-histories` 合并模板仓库：
 [从模板创建的仓库有独立的 Git 历史](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-template-repository#about-template-repositories)。
-模板版本使用 SemVer 标签，例如 `v0.9.0`。
+模板版本使用 SemVer 标签，例如 `v0.9.1`。
 
 </details>
 
@@ -294,21 +295,21 @@ pnpm dev
 ```
 
 发布前统一 `package.json`、`.template-version` 和 `CHANGELOG.md` 最新条目的版本号，
-提交已审核的变更。将下面的 `v0.9.0` 替换为本次要发布的版本：
+提交已审核的变更。将下面的 `v0.9.1` 替换为本次要发布的版本：
 
 ```bash
 pnpm verify
 pnpm exec playwright install chromium firefox webkit
 pnpm test:browser
-node scripts/check-release.mjs --tag v0.9.0
+node scripts/check-release.mjs --tag v0.9.1
 git push origin main
 ```
 
 等待**同一提交**的 **Verify** 工作流通过，包括三种浏览器检查，再创建并推送标签：
 
 ```bash
-git tag -a v0.9.0 -m "v0.9.0"
-git push origin v0.9.0
+git tag -a v0.9.1 -m "v0.9.1"
+git push origin v0.9.1
 ```
 
 下游更新器直接读取 Git 标签，发布工作流失败也不会隐藏已推送的标签。

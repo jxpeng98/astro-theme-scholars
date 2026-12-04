@@ -18,9 +18,10 @@ describe("site configuration defaults", () => {
 		expect(config.hero.profileImage).toBe("/profile.svg");
 		expect(config.language).toBe("en");
 		expect(config.locale).toBe("en_US");
+		expect(config.ogImage).toBe("/og-profile.png");
 		expect(config.ogImageAlt).toBe("Portrait of Ada Scholar");
-		expect(config.ogImageWidth).toBe(160);
-		expect(config.ogImageHeight).toBe(160);
+		expect(config.ogImageWidth).toBe(600);
+		expect(config.ogImageHeight).toBe(600);
 		expect(config.navLinks).toHaveLength(5);
 		expect(config.pageTitles.researches.title).toBe("Publications");
 		expect(config.homeBlocks.hero.enabled).toBe(true);
@@ -62,5 +63,34 @@ describe("site configuration defaults", () => {
 		expect(config.homeBlocks.posts.enabled).toBe(false);
 		expect(config.footer.showProfileLinks).toBe(true);
 		expect(config.footer.showAuthor).toBe(false);
+	});
+
+	test("shares a raster rendition of local SVG portraits", () => {
+		const base = {
+			author: "Ada Scholar",
+			siteUrl: "https://example.edu",
+			hero: { headline: "Research.", subheadline: "Biography." },
+		};
+		const withProfile = (profileImage: string) => ({
+			...base,
+			hero: { ...base.hero, profileImage },
+		});
+
+		expect(defineSiteConfig({ ...base, ogImage: "/profile.svg" })).toMatchObject({
+			ogImage: "/og-profile.png",
+			ogImageWidth: 600,
+		});
+		expect(defineSiteConfig(withProfile("/portrait.jpg"))).toMatchObject({
+			ogImage: "/portrait.jpg",
+			ogImageWidth: 160,
+			ogImageHeight: 160,
+		});
+		expect(defineSiteConfig({ ...base, ogImage: "/card.svg" })).toMatchObject({
+			ogImage: "/card.svg",
+			ogImageWidth: undefined,
+		});
+		expect(
+			defineSiteConfig(withProfile("https://cdn.example.edu/portrait.svg")).ogImage,
+		).toBe("https://cdn.example.edu/portrait.svg");
 	});
 });

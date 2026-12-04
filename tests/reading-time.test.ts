@@ -14,4 +14,14 @@ describe("getReadingTimeMinutes", () => {
 	test("handles whitespace-only content", () => {
 		expect(getReadingTimeMinutes("   \n\t  ")).toBe(1);
 	});
+
+	test("reads CJK characters at 300 per minute", () => {
+		expect(getReadingTimeMinutes("汉".repeat(3000))).toBe(10);
+		expect(getReadingTimeMinutes("かなカナ한글".repeat(100))).toBe(2);
+	});
+
+	test("adds CJK characters and words in mixed text", () => {
+		const words = Array.from({ length: 200 }, (_, index) => `word${index}`).join(" ");
+		expect(getReadingTimeMinutes(`${"研究".repeat(145)}，${words}。`)).toBe(2);
+	});
 });
