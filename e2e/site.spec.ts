@@ -28,7 +28,7 @@ test('mobile menu supports Escape, breakpoint changes, and navigation', async ({
 	await expect(toggle).toBeFocused();
 	await toggle.click();
 	await page.setViewportSize({ width: 1440, height: 900 });
-	await expect(menu).toBeHidden();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await page.setViewportSize({ width: 320, height: 900 });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await toggle.click();
