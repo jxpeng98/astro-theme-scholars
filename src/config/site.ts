@@ -36,6 +36,8 @@ export interface SiteConfigInput
 	};
 }
 
+export const profileSocialImage = { path: "/og-profile.png", size: 600 } as const;
+
 const defaultNavLinks: SiteConfig["navLinks"] = [
 	{ href: "/about", label: "About" },
 	{ href: "/researches", label: "Research" },
@@ -98,8 +100,12 @@ export function defineSiteConfig(input: SiteConfigInput): SiteConfig {
 	const profileAlt = input.hero.profileAlt ?? `Portrait of ${input.author}`;
 	const profileImageHeight = input.hero.profileImageHeight ?? 160;
 	const profileImageWidth = input.hero.profileImageWidth ?? 160;
-	const ogImage = input.ogImage ?? profileImage;
-	const ogImageUsesProfile = ogImage === profileImage;
+	const ogImageUsesProfile = (input.ogImage ?? profileImage) === profileImage;
+	// Social platforms ignore SVG previews, so local SVG portraits get a PNG rendition.
+	const rasterizeProfile = ogImageUsesProfile && /^\/[^/].*\.svg$/i.test(profileImage);
+	const ogImage = rasterizeProfile
+		? profileSocialImage.path
+		: (input.ogImage ?? profileImage);
 
 	return {
 		title: input.title ?? `${input.author} | Academic Portfolio`,
@@ -112,10 +118,12 @@ export function defineSiteConfig(input: SiteConfigInput): SiteConfig {
 		ogImageAlt:
 			input.ogImageAlt ??
 			(ogImageUsesProfile ? profileAlt : `${input.author} academic portfolio`),
-		ogImageWidth:
-			input.ogImageWidth ?? (ogImageUsesProfile ? profileImageWidth : undefined),
-		ogImageHeight:
-			input.ogImageHeight ?? (ogImageUsesProfile ? profileImageHeight : undefined),
+		ogImageWidth: rasterizeProfile
+			? profileSocialImage.size
+			: (input.ogImageWidth ?? (ogImageUsesProfile ? profileImageWidth : undefined)),
+		ogImageHeight: rasterizeProfile
+			? profileSocialImage.size
+			: (input.ogImageHeight ?? (ogImageUsesProfile ? profileImageHeight : undefined)),
 		favicon: input.favicon ?? "/favicon.svg",
 		keywords: input.keywords ?? [],
 		affiliations: input.affiliations ?? [],

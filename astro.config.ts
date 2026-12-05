@@ -8,7 +8,22 @@ import { withTrailingSlash } from "./src/lib/site-url";
 
 export default defineConfig({
 	site: withTrailingSlash(siteConfig.siteUrl),
-	integrations: [sitemap(), mdx()],
+	integrations: [
+		sitemap(),
+		mdx(),
+		{
+			name: "scholars:social-image",
+			hooks: {
+				"astro:config:done": ({ logger }) => {
+					if (/\.svg(?:[?#]|$)/i.test(siteConfig.ogImage ?? "")) {
+						logger.warn(
+							`ogImage "${siteConfig.ogImage}" is an SVG, which most social platforms do not display. Use a PNG or JPEG image (1200 × 630 recommended).`,
+						);
+					}
+				},
+			},
+		},
+	],
 	vite: {
 		build: {
 			assetsInlineLimit: 0,

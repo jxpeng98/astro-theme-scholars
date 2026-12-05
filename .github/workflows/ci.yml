@@ -34,6 +34,9 @@ jobs:
 
       - name: Verify site
         run: pnpm verify
+        env:
+          # A timezone behind UTC exposes calendar dates shifted by local formatting.
+          TZ: America/Los_Angeles
 
       - name: Install browser engines
         run: pnpm exec playwright install --with-deps chromium firefox webkit

@@ -2,6 +2,40 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.9.1 - 2026-12-04
+
+### Fixes
+
+- Formatted post dates in UTC and the configured `language`, so builds in
+  timezones behind UTC no longer show the previous day. CI now verifies the site
+  in `America/Los_Angeles`.
+- Added a `noindex` 404 page with links to the home page and site sections.
+- Shared a 600 × 600 PNG rendition of SVG portraits as the default social image,
+  because social platforms do not display SVG previews. Other SVG `ogImage`
+  values now produce a build warning.
+- Removed the browser's default indent from description details in profile and
+  detail cards.
+- Estimated reading time for Chinese, Japanese, and Korean text at 300
+  characters per minute instead of counting each passage as a single word.
+
+### Template updates
+
+- Applied protections and exclusions from newer template releases to existing
+  sites, whose own `.template-sync.json` is never overwritten. Sites can add
+  protected paths but cannot remove the template defaults.
+- Protected post images and both README files during updates, and stopped
+  syncing maintainer planning documents.
+
+### Upgrade notes
+
+- No configuration changes are required. Post dates now follow `language`
+  everywhere; cards previously always used US English.
+- Sites whose social image is an SVG portrait now share `/og-profile.png`. Set
+  `ogImage` to a 1200 × 630 PNG or JPEG to use a custom image.
+- Updates no longer change README files or add `docs/superpowers/` and
+  `docs/frontend-*.md`. Earlier copies of those documents are kept; delete them
+  if you don't need them.
+
 ## 0.9.0 - 2026-09-08
 
 ### Features

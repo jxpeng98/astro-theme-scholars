@@ -14,7 +14,7 @@ const posts = (await getCollection("posts"))
 
 const featuredPost = posts.find((post) => post.data.featured) ?? posts[0];
 const remainingPosts = posts.filter((post) => post.id !== featuredPost?.id);
-const years = [...new Set(posts.map((post) => post.data.publishedAt.getFullYear()))].sort(
+const years = [...new Set(posts.map((post) => post.data.publishedAt.getUTCFullYear()))].sort(
   (a, b) => b - a,
 );
 

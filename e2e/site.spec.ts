@@ -167,6 +167,15 @@ test('real MDX, wide tables, code, images, and enlarged text stay usable', async
 	}
 });
 
+test('definition details align with their terms', async ({ page }) => {
+	for (const route of ['/about/', '/projects/regression/project/', '/teaching/regression/course/']) {
+		await page.goto(route);
+		const margins = await page.locator('main dd').evaluateAll((items) => items.map((item) => getComputedStyle(item).marginInlineStart));
+		if (route !== '/about/') expect(margins.length).toBeGreaterThan(0);
+		expect(margins.filter((margin) => margin !== '0px'), route).toEqual([]);
+	}
+});
+
 test('delayed assets and reduced motion preserve navigation and back-to-top', async ({ page, context, browserName }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.setViewportSize({ width: 320, height: 900 });

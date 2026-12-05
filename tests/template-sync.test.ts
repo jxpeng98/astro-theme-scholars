@@ -55,6 +55,79 @@ describe("template sync path protection", () => {
 		expect(isProtectedPath("public/robots.txt", patterns)).toBe(false);
 	});
 
+	test("protects personal post assets and READMEs but not maintainer docs", async () => {
+		const config = JSON.parse(
+			await readFile(join(process.cwd(), ".template-sync.json"), "utf8"),
+		);
+
+		for (const path of ["src/assets/posts/cover.png", "README.md", "README.zh-CN.md"]) {
+			expect(isProtectedPath(path, config.protected)).toBe(true);
+		}
+		for (const path of [
+			"docs/superpowers/plans/plan.md",
+			"docs/frontend-upgrade-review-2026-09-07.md",
+		]) {
+			expect(isProtectedPath(path, config.exclude)).toBe(true);
+		}
+		expect(isProtectedPath("docs/content-authoring.md", config.exclude)).toBe(false);
+	});
+
+	test("applies template protections missing from an older downstream config", async () => {
+		const root = await mkdtemp(join(tmpdir(), "scholars-sync-union-"));
+		const sourceDir = join(root, "source");
+		const targetDir = join(root, "target");
+		const downstreamConfig = JSON.stringify({
+			protected: [".template-sync.json"],
+			exclude: [],
+		});
+		const templateFiles = {
+			".template-sync.json": JSON.stringify({
+				protected: [".template-sync.json", "src/assets/posts/**"],
+				exclude: ["docs/superpowers/**"],
+			}),
+			"src/assets/posts/cover.png": "template",
+			"docs/superpowers/plans/plan.md": "template",
+			"docs/content-authoring.md": "template",
+		};
+		const expected = {
+			".template-sync.json": downstreamConfig,
+			"src/assets/posts/cover.png": "personal",
+			"docs/superpowers/plans/plan.md": null,
+			"docs/content-authoring.md": "template",
+		};
+
+		try {
+			for (const [path, text] of Object.entries(templateFiles)) {
+				await mkdir(dirname(join(sourceDir, path)), { recursive: true });
+				await writeFile(join(sourceDir, path), text);
+			}
+			await mkdir(join(targetDir, "src/assets/posts"), { recursive: true });
+			await writeFile(join(targetDir, ".template-sync.json"), downstreamConfig);
+			await writeFile(join(targetDir, "src/assets/posts/cover.png"), "personal");
+
+			await execFile(process.execPath, [
+				join(process.cwd(), "scripts/sync-template-release.mjs"),
+				"--source",
+				sourceDir,
+				"--target",
+				targetDir,
+				"--config",
+				join(targetDir, ".template-sync.json"),
+			]);
+
+			for (const [path, text] of Object.entries(expected)) {
+				const target = join(targetDir, path);
+				if (text === null) {
+					await expect(stat(target)).rejects.toMatchObject({ code: "ENOENT" });
+				} else {
+					expect(await readFile(target, "utf8")).toBe(text);
+				}
+			}
+		} finally {
+			await rm(root, { recursive: true, force: true });
+		}
+	});
+
 	test("installs the sync config once, then preserves downstream changes", async () => {
 		const root = await mkdtemp(join(tmpdir(), "scholars-sync-config-"));
 		const sourceDir = join(root, "source");
