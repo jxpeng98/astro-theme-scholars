@@ -17,6 +17,12 @@ All notable changes to this project will be documented in this file.
   detail cards.
 - Estimated reading time for Chinese, Japanese, and Korean text at 300
   characters per minute instead of counting each passage as a single word.
+- Let labels on the home page's featured project card move to a new line on
+  narrow screens instead of squeezing them until words such as "active" break
+  in two.
+- Removed the faint shadow that the hidden "Skip to main content" link cast
+  into the top-left corner of every page. The link shows its shadow only while
+  focused.
 
 ### Template updates
 

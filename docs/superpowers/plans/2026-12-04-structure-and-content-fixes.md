@@ -2,7 +2,7 @@
 
 日期：2026-12-04。依据：同日对 `main` / `1270329`（v0.9.0）的页面结构与内容审查。
 
-2026-12-07 复查 `fix/batch-a` / `800401b` 后补充：A7、C5、C6、决策 D6（与批次 D 的任务 D6 不是一回事）、E6，B2 的一处术语，以及“随批处理”中的四项。
+2026-12-07 复查 `fix/batch-a` / `800401b` 后补充：A7、C5、C6、决策 D6（与批次 D 的任务 D6 不是一回事）、E6，B2 的一处术语，以及“随批处理”中的四项。同日按截图复查 `4b7a092`：A7 增加两处样式修正，E1 和“随批处理”各增加一项。
 
 **目标**：修复已确认的缺陷，统一页面命名与视觉层级，补齐学术站点常用的内容能力，修好模板更新的保护机制。
 
@@ -90,6 +90,9 @@
 - [x] 分享图：断言改为比对 `/og-profile.png` 的实际尺寸与页面声明的 `og:image:width/height`；`src/pages/[socialImage].png.ts` 在 `public/og-profile.png` 已存在时不再生成。原来站点自备该文件（如 1200×630）时，页面输出正确但 verify 失败。
 - [x] `pnpm test` 改为 `vitest run --dir tests`。原来的 `tests` 参数按文件名过滤，会把 `.claude/worktrees/` 里的测试一起运行。
 - [x] `scripts/check-content-variants.mjs` 新增变体：`language: "th"`，加上站点自备的 1200×630 `/og-profile.png`。修复前先确认它依次在日期断言和分享图断言处失败。同步更新 `docs/content-authoring.md` 的覆盖说明。
+- [x] 首页精选项目卡片顶部一行（精选标签、状态、时段）不能换行，又受 `body` 的 `overflow-wrap: anywhere` 影响，在 375px 和 320px 下被挤压："active" 拆成两行，另外两个标签也各折成两行。给这一行加 `flex-wrap`（`src/pages/index.astro:199`）。其他页面在 375px 下没有标签折行。
+- [x] 隐藏的 "Skip to main content" 链接底边贴着视口顶端，`shadow-lg` 在每页左上角漏出一块淡灰阴影，浅色模式下可见。改为只在聚焦时显示阴影（`src/layouts/Layout.astro:657`）。
+  - 这两处都在 `e2e/site.spec.ts` 中加了浏览器回归，修复前在 Chromium 和 WebKit 中都失败。
 
 ### A 批验收
 
@@ -97,7 +100,7 @@
   - 结果：Chromium 的“mobile menu”用例偶发失败（单独重复 5 次失败 3 次），在 `main` 上同样复现，不是本批引入，另行排查。
 - [x] 分别在 `TZ=America/Los_Angeles` 和中文系统语言下构建，日期与 `datetime` 一致。
 - [x] 写 CHANGELOG 0.9.1，同步更新 README 中英文。
-- [x] A7 之后在 `TZ=America/Los_Angeles` 下重跑单元测试、`astro check`、构建、产物断言和内容变体，全部通过。A7 没有改动页面交互，浏览器回归没有重跑。
+- [x] A7 之后在 `TZ=America/Los_Angeles` 下重跑单元测试、`astro check`、构建、产物断言和内容变体，全部通过。加入两处样式修正后，以上检查和浏览器回归（Chromium、WebKit）都重跑过：只有上面提到的 “mobile menu” 用例在 Chromium 中偶发失败（单独重复 5 次失败 2 次），其余全部通过。
 - [ ] 打标签前把 CHANGELOG 0.9.1 的日期改成实际发版日期。
 
 ---
@@ -295,6 +298,7 @@
 - [ ] 新建 `src/components/PageHeader.astro`，提供两种变体 `variant: "section" | "editorial"`：About、论文、教学、项目页用 section，博客列表页用 editorial。
 - [ ] 新建 `src/components/SectionHeader.astro`，首页所有区块都使用它。这样可以修正 "Latest Posts" 标题偏大、缺分隔线的问题（`src/pages/index.astro:325`）。
 - [ ] 详情页也用同样的两种变体：项目和课程详情（`DetailShell`）用 section，文章详情用 editorial。返回链接统一为 "← All …" 的样式；面包屑只保留在结构化数据中。
+- [ ] 宽屏下顶栏是 `max-w-6xl` 宽的玻璃条，`body` 右上角的径向渐变只在条外可见，条的右端（1280px 视口下约 1216px 处）因此出现一道色阶（`src/layouts/Layout.astro:303,664`）。统一页头时一并决定：顶栏改为通栏，或调整这道渐变。
 - [ ] 验收：桌面和手机、浅色和深色截图对比；`astro check` 没有新增问题。
 
 ### E2 课程详情的其他学期
@@ -335,6 +339,7 @@
 - **`<time>` 只用于日期**：项目的 `period`（如 "2022 – Present"）被包在不带 `datetime` 的 `<time>` 里，HTML 校验不通过（`src/pages/index.astro:207,268`、`src/pages/projects.astro:98`）。改为 `<span>`，随 B2 修改这些文件时处理。
 - **favicon 类型**：`src/layouts/Layout.astro:188` 写死 `type="image/svg+xml"`，但 `favicon` 可以配置成 `.ico` 或 `.png`。按扩展名推断类型，扩展名无法识别时不写 `type`；B 批处理。
 - **位图头像的分享图尺寸**：头像是位图且未配置 `ogImage` 时，`og:image:width/height` 取的是首页头像的显示尺寸（`hero.profileImageWidth/Height`，默认 160），不是图片文件的实际尺寸（`src/config/site.ts`）。改为只在用户配置了 `ogImageWidth/Height` 时声明尺寸，或在构建时读取实际尺寸；D1 调整个人资料时处理。
+- **出版物信息行的分隔符**：venue 较长、整行换行时，分隔符 "/" 会落到下一行行首（"/ 2024 Publication"），手机端首页和论文页都会出现（`src/components/PublicationList.astro:61-63`）。让分隔符跟在 venue 后面，不出现在行首；C 批修改 `PublicationList` 时处理。
 
 ## 每批通用流程
 
@@ -356,7 +361,7 @@
 | --- | --- |
 | 日期偏移、404、SVG 分享图、`dd` 缩进、中文阅读时长 | A1–A5 |
 | 文章封面未受保护、保护规则传不到下游、内部文档被同步、README 被覆盖 | A6 |
-| 日期断言只认 ASCII 数字、站点自备的分享图被判失败、单元测试收集到 worktree 里的文件 | A7 |
+| 日期断言只认 ASCII 数字、站点自备的分享图被判失败、单元测试收集到 worktree 里的文件、首页精选卡片的标签被挤断、隐藏的跳转链接漏出阴影 | A7 |
 | 一个页面三个名字 | B1 |
 | 同一事物多种叫法、论文分组的标题与标签、About 导航与小节标题不一致 | B2 |
 | 无法关闭栏目、缺少空状态 | B3 |
@@ -370,7 +375,7 @@
 | 教学缺少 `institution` / `role` | D4 |
 | 首页区块顺序固定、缺少 News | D5 |
 | 缺少 RSS | D6 |
-| 页头有三套体系、首页区块标题不一致 | E1 |
+| 页头有三套体系、首页区块标题不一致、宽屏顶栏右端的色阶 | E1 |
 | "Other offerings" 位置、手机端详情页顺序、About 两套模板、演示封面 | E2–E5 |
 | 字体依赖 Google Fonts 且阻塞渲染 | 决策 D6、E6 |
-| 404 页的 canonical 与面包屑、`<time>` 包着非日期文本、favicon 类型写死、位图头像的分享图尺寸 | 随批处理 |
+| 404 页的 canonical 与面包屑、`<time>` 包着非日期文本、favicon 类型写死、位图头像的分享图尺寸、出版物信息行的分隔符落到行首 | 随批处理 |

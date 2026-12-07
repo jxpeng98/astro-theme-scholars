@@ -176,6 +176,32 @@ test('definition details align with their terms', async ({ page }) => {
 	}
 });
 
+test('featured project labels stay on one line on a narrow screen', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 900 });
+	await page.goto('/');
+	const card = page.locator('.bento-card-hero').first();
+	// A typical period such as "2023 to Present" leaves the status chip too little room.
+	await card.locator('time').first().evaluate((time) => { time.textContent = '2023 to Present'; });
+	const wrapped = await card.locator('[class*="chip"], time').evaluateAll((labels) => labels
+		.filter((label) => [...label.childNodes].some((node) => {
+			if (!node.textContent?.trim()) return false;
+			const range = document.createRange();
+			range.selectNodeContents(node);
+			return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size > 1;
+		}))
+		.map((label) => label.textContent!.trim()));
+	expect(wrapped).toEqual([]);
+});
+
+test('the hidden skip link casts no shadow until focused', async ({ page }) => {
+	await page.goto('/');
+	const skipLink = page.getByRole('link', { name: 'Skip to main content' });
+	await expect(skipLink).toHaveCSS('box-shadow', 'none');
+	await skipLink.focus();
+	await expect(skipLink).toBeInViewport();
+	await expect(skipLink).not.toHaveCSS('box-shadow', 'none');
+});
+
 test('delayed assets and reduced motion preserve navigation and back-to-top', async ({ page, context, browserName }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.setViewportSize({ width: 320, height: 900 });
