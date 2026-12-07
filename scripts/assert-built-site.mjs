@@ -66,18 +66,34 @@ function portraitUrl(html) {
 	return JSON.parse(json || "{}")["@graph"]?.find((node) => node["@type"] === "Person")?.image?.url;
 }
 
+const dateOptions = { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" };
+
+// Year and day as the page language writes them, including other numerals and calendars.
+function utcDateParts(datetime, language) {
+	let format;
+	try {
+		format = new Intl.DateTimeFormat(language, dateOptions);
+	} catch {
+		format = new Intl.DateTimeFormat("en", dateOptions);
+	}
+	return format
+		.formatToParts(new Date(datetime))
+		.filter((part) => part.type === "year" || part.type === "day")
+		.map((part) => part.value);
+}
+
 function assertDisplayedDates(html, pageName) {
+	const language = readAttribute(html, /<html[^>]*\slang="([^"]+)"/) || "en";
 	for (const [, datetime, text] of html.matchAll(/<time[^>]*\sdatetime="(\d{4}-\d{2}-\d{2}[^"]*)"[^>]*>([\s\S]*?)<\/time>/g)) {
-		const date = new Date(datetime);
-		const numbers = text.match(/\d+/g)?.map(Number) ?? [];
+		const numbers = text.match(/\p{Nd}+/gu) ?? [];
 		assert(
-			numbers.includes(date.getUTCFullYear()) && numbers.includes(date.getUTCDate()),
+			utcDateParts(datetime, language).every((part) => numbers.includes(part)),
 			`${pageName} page shows "${text.trim()}" for ${datetime}`,
 		);
 	}
 }
 
-const socialImages = new Set();
+const socialImages = new Map();
 
 function assertPageMetadata(html, pageName) {
 	const canonical = canonicalUrl(html);
@@ -89,7 +105,10 @@ function assertPageMetadata(html, pageName) {
 		html,
 		/<meta property="og:image" content="([^"]+)"/,
 	);
-	socialImages.add(ogImage);
+	socialImages.set(ogImage, {
+		width: Number(readAttribute(html, /<meta property="og:image:width" content="(\d+)"/)),
+		height: Number(readAttribute(html, /<meta property="og:image:height" content="(\d+)"/)),
+	});
 	assert(
 		!/\.svg$/i.test(ogImage) || ogImage !== portraitUrl(html),
 		`${pageName} page should share a raster image instead of the SVG portrait`,
@@ -285,14 +304,17 @@ assert(
 	notFound.includes('<meta name="robots" content="noindex') && !sitemap.includes("/404"),
 	"404 page should exist and stay out of search indexes and the sitemap",
 );
-if ([...socialImages].some((image) => image.endsWith("/og-profile.png"))) {
+const profileCard = socialImages.get(new URL("og-profile.png", indexCanonical).href);
+if (profileCard) {
 	const card = await readFile(new URL("og-profile.png", root)).catch(() => undefined);
 	const metadata = card && (await sharp(card).metadata());
 	assert(
 		metadata
-			? metadata.format === "png" && metadata.width === 600 && metadata.height === 600
+			? metadata.format === "png" &&
+				(!profileCard.width || metadata.width === profileCard.width) &&
+				(!profileCard.height || metadata.height === profileCard.height)
 			: !existsSync(new URL(`.${new URL(portraitUrl(index)).pathname}`, root)),
-		"generated social image should be a 600 × 600 PNG of the portrait",
+		"/og-profile.png should be a PNG with the width and height its pages declare",
 	);
 }
 

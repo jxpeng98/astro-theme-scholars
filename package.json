@@ -13,7 +13,7 @@
     "build": "astro build --force",
     "preview": "astro preview",
     "astro": "astro",
-    "test": "vitest run tests",
+    "test": "vitest run --dir tests",
     "test:content": "node scripts/check-content-variants.mjs",
     "test:browser": "node scripts/check-content-variants.mjs --browser",
     "verify": "pnpm test && pnpm astro check && pnpm build && node scripts/assert-built-site.mjs && pnpm test:content",

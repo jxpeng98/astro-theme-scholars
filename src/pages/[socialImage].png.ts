@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { publicDir } from "astro:config/server";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
 import { profileSocialImage } from "../config/site";
@@ -18,7 +19,7 @@ async function renderPortrait(size: number) {
 
 export async function getStaticPaths() {
 	const { path, size } = profileSocialImage;
-	if (siteConfig.ogImage !== path) return [];
+	if (siteConfig.ogImage !== path || existsSync(new URL(path.slice(1), publicDir))) return [];
 	try {
 		const image = new Uint8Array(await renderPortrait(size));
 		return [{ params: { socialImage: path.slice(1, -".png".length) }, props: { image } }];

@@ -2,6 +2,8 @@
 
 日期：2026-12-04。依据：同日对 `main` / `1270329`（v0.9.0）的页面结构与内容审查。
 
+2026-12-07 复查 `fix/batch-a` / `800401b` 后补充：A7、C5、C6、决策 D6（与批次 D 的任务 D6 不是一回事）、E6，B2 的一处术语，以及“随批处理”中的四项。
+
 **目标**：修复已确认的缺陷，统一页面命名与视觉层级，补齐学术站点常用的内容能力，修好模板更新的保护机制。
 
 **原则**
@@ -23,6 +25,7 @@
 | D3 | 论文字段方案 | a 新增 `category`、`selected`、`hidden` 和链接字段，`public` 继续兼容；b 只扩展 `public` 的取值 | **a**：字段含义清楚，与 al-folio 等常见约定一致，方便用户迁移 |
 | D4 | 可选功能范围 | News 区块、RSS、首页区块排序、全部界面文案集中管理（为中文界面铺路） | **做前三项**；界面文案只把**标题类**改为可配置，按钮文案暂不做国际化 |
 | D5 | 下游站点是否保护 README | a 保护 `README.md`、`README.zh-CN.md`；b 继续每次同步 | **a**：用户通常会改写 README，每次更新都被覆盖不合理 |
+| D6 | 网页字体来源 | a 字体文件随站点一起发布；b 保持 Google Fonts，改为不阻塞渲染的加载方式；c 维持现状 | **a**：不依赖第三方域名（中国大陆访问 Google 不稳定），也没有 GDPR 顾虑；顺带完成上次审查留下的字体加载测量 |
 
 ## 批次总览
 
@@ -32,7 +35,7 @@
 | B | 信息架构与命名 | D1、D4 | 0.10.0 |
 | C | 论文内容模型 | D3；在 B 之后（共用 `PublicationList`） | 0.10.0 |
 | D | About、项目、教学与首页 | D4；B4 的状态标签工具 | 0.11.0 |
-| E | 视觉一致性 | D2；在 D 之后（About 和详情页模板会先变） | 0.11.0 |
+| E | 视觉一致性 | D2、D6；在 D 之后（About 和详情页模板会先变） | 0.11.0 |
 
 ---
 
@@ -56,7 +59,7 @@
 - [x] 新建预渲染端点 `src/pages/[socialImage].png.ts`，输出 `/og-profile.png`：用 Sharp 把本地 SVG 头像转成 600×600、纸色背景的 PNG。没有用 `/social-card.png`，因为 `site.config.ts` 的注释建议用户自己放这个文件。只在配置用到时生成；头像文件缺失或无法渲染时只给警告、不生成，构建不受影响。
 - [x] `src/config/site.ts`：分享图就是头像（未配置 `ogImage`，或显式写成头像路径，如旧版演示配置里的 `/profile.svg`）且头像是本地 SVG 时，改用 `/og-profile.png`，宽高 600。其他 SVG 分享图由 `astro.config.ts` 中的集成在构建日志给出警告，不报错。
 - [x] 更新 `tests/site-config.test.ts` 的默认值断言，并覆盖位图头像、旧配置、自定义 SVG 和远程 SVG。
-- [x] 产物断言：分享图不能是 SVG 头像本身；引用 `/og-profile.png` 时，它必须是 600×600 的 PNG（头像文件缺失时跳过）。没有禁止所有 `.svg`，因为下游显式配置的 SVG 或 SVG 文章封面会让模板更新的 `pnpm verify` 失败。
+- [x] 产物断言：分享图不能是 SVG 头像本身；引用 `/og-profile.png` 时，它必须是 600×600 的 PNG（头像文件缺失时跳过；A7 改为与页面声明的尺寸比对）。没有禁止所有 `.svg`，因为下游显式配置的 SVG 或 SVG 文章封面会让模板更新的 `pnpm verify` 失败。
 
 ### A4 `<dd>` 默认缩进
 
@@ -80,12 +83,22 @@
   - 现有用例“下游的 `.template-sync.json` 不被覆盖”保持通过。
 - [x] README 中英文说明：保护列表只会增加，下游无法取消模板设定的保护。
 
+### A7 复查修正（发版前）
+
+- [x] 日期断言按页面语言比对：`scripts/assert-built-site.mjs` 读取 `<html lang>`，用 `Intl.DateTimeFormat#formatToParts` 取 UTC 下的年和日（保留该语言的数字和历法），再与 `<time>` 文本中的数字串比对。原来只认 ASCII 数字，`language` 为 th、fa、ar-EG、bn、mr、ne 等时 `pnpm verify` 失败，下游 CI 和模板更新 PR 都会受阻。
+  - 已核对 23 种语言、3 个日期（含跨年）：正确日期都能通过，时区偏移一天的日期都会被拒绝。
+- [x] 分享图：断言改为比对 `/og-profile.png` 的实际尺寸与页面声明的 `og:image:width/height`；`src/pages/[socialImage].png.ts` 在 `public/og-profile.png` 已存在时不再生成。原来站点自备该文件（如 1200×630）时，页面输出正确但 verify 失败。
+- [x] `pnpm test` 改为 `vitest run --dir tests`。原来的 `tests` 参数按文件名过滤，会把 `.claude/worktrees/` 里的测试一起运行。
+- [x] `scripts/check-content-variants.mjs` 新增变体：`language: "th"`，加上站点自备的 1200×630 `/og-profile.png`。修复前先确认它依次在日期断言和分享图断言处失败。同步更新 `docs/content-authoring.md` 的覆盖说明。
+
 ### A 批验收
 
 - [x] `pnpm verify`、`pnpm test:browser --project=chromium --project=webkit` 通过。本机 Firefox 受 macOS 27 问题影响，交给 CI 验证。
   - 结果：Chromium 的“mobile menu”用例偶发失败（单独重复 5 次失败 3 次），在 `main` 上同样复现，不是本批引入，另行排查。
 - [x] 分别在 `TZ=America/Los_Angeles` 和中文系统语言下构建，日期与 `datetime` 一致。
 - [x] 写 CHANGELOG 0.9.1，同步更新 README 中英文。
+- [x] A7 之后在 `TZ=America/Los_Angeles` 下重跑单元测试、`astro check`、构建、产物断言和内容变体，全部通过。A7 没有改动页面交互，浏览器回归没有重跑。
+- [ ] 打标签前把 CHANGELOG 0.9.1 的日期改成实际发版日期。
 
 ---
 
@@ -112,7 +125,8 @@
     - 小节标题改用复数（Publications / Working Papers / Works in Progress）。
     - 筛选按钮直接用显示名，去掉代码里的小写转换和 CSS 的 `capitalize`。
     - 论文页每条记录上的分类标签去掉：`PublicationList` 新增 `showCategory` 参数，首页仍然显示。
-- [ ] 涉及文件：`PostCard.astro`、`posts/index.astro`、`posts/[...slug].astro`、`index.astro`、`config/site.ts`、`teaching.astro`、`publications.astro`、`FilterBar.astro`、`PublicationList.astro`。
+  - About：页内跳转导航与小节标题用同一个词（目前导航是 "Service"，标题是 "Academic Service"，见 `about.astro:58,201`）。
+- [ ] 涉及文件：`PostCard.astro`、`posts/index.astro`、`posts/[...slug].astro`、`index.astro`、`config/site.ts`、`teaching.astro`、`publications.astro`、`FilterBar.astro`、`PublicationList.astro`、`about.astro`。
 - [ ] 验收：
   - 全站搜索，除演示配置外不再出现旧词（如 "Read note"、"Initiative"）。
   - e2e 断言筛选按钮的可访问名称与对应小节标题一致。
@@ -191,6 +205,23 @@
 - [ ] 配置新增 `publications.categories?: string[]`，决定分组顺序，默认 Publication / Working Paper / Work in Progress / Other；分类的显示名使用 B5 的 `labels`。
 - [ ] 更新 README 中英文的论文字段表和 `docs/content-authoring.md`。
 - [ ] 测试覆盖：自定义分类、隐藏条目、分组顺序配置、`public` 的兼容映射。
+
+### C5 BibTeX 中的 LaTeX 写法
+
+- [ ] 现状：`src/lib/bibtex.ts:36` 的 `displayText` 只去掉花括号，`M{\"u}ller` 显示为 `M\"uller`，`\textit{Drosophila}` 显示为 `\textitDrosophila`。论文页、首页和三种格式化引用都受影响，而 Google Scholar 导出的 BibTeX 默认就是这种写法。上次审查排除的是完整的 LaTeX/CSL 排版，这里只解决页面显示。
+- [ ] 转换常见写法：
+  - 重音宏 ``\" \' \` \^ \~ \= \. \u \v \H \c \k \r``，带或不带花括号（`{\"u}`、`\"{u}`、`\"u`）；
+  - 特殊字符 `\ss \o \O \ae \AE \oe \OE \aa \AA \l \L \i \j`；
+  - `\textit`、`\emph`、`\textbf`、`\textsc` 保留内容、去掉命令；
+  - `---`、`--` 分别转成 —、–，`~` 转成不换行空格。
+- [ ] 不处理 `url`、`doi`，网址中的 `~` 等字符要原样保留；BibTeX 导出继续使用原文；数学公式等其余 LaTeX 仍不在范围内。
+- [ ] 测试：上述写法各有单元测试；内容变体加一条含重音作者名和斜体标题的条目，断言页面上不出现反斜杠。
+
+### C6 非数字年份
+
+- [ ] 现状：`year = {forthcoming}`、`{in press}`、`{2025a}`、`{n.d.}` 都会让构建失败（`Invalid BibTeX year`，`src/lib/bibtex.ts:253`），而已录用待刊的论文很常见。
+- [ ] 改为：以四位年份开头的（如 `2025a`）按该年份排序并显示原文；其他文本原样显示，排序时视为最新；APA、Chicago、Harvard 中用原文代替年份。
+- [ ] 测试：几种写法的解析与排序；首页精选（C3）包含这类条目时的顺序。
 
 ### C 批验收
 
@@ -286,6 +317,12 @@
 
 - [ ] 用当前的演示首页重新截取 `src/assets/projects/scholars-portal.png`，并核对 `docs/screenshots/*` 与 README 中的预览图是否为当前版本。这个目录在下游受保护，所以只影响模板本身和新建的站点。
 
+### E6 网页字体（按决策 D6-a 写）
+
+- [ ] 去掉 `src/layouts/Layout.astro:233-238` 对 `fonts.googleapis.com` 的预连接和阻塞渲染的样式表，改为随站点发布的字体文件。实施前核对 Astro 7.3 可用的字体方案，以及新依赖是否满足 `pnpm-workspace.yaml` 的发布时间限制。
+- [ ] 只打包实际用到的字重：Atkinson Hyperlegible 400/700；Crimson Pro 500/600/700 及 500 斜体。
+- [ ] 验收：构建产物不再引用 Google 域名；字体请求失败时页面仍能正常显示；记录改动前后的 LCP / CLS。
+
 ---
 
 ## 随批处理与不做的项
@@ -294,6 +331,10 @@
 - **不删除** `uno.config.ts` 中未使用的兼容别名、`gray` 色板、`sketch` 阴影和 fade 动画：下游的自定义页面可能还在用，删掉会让样式静默丢失，收益不抵风险。
 - **不去掉**生产 HTML 中的 `content-source` 标记：`scripts/assert-built-site.mjs:207` 依靠它核对内容与页面一一对应，它暴露的只是公开仓库里的相对路径。
 - **暂不做**界面文案的全面国际化：先用 B5 让标题可配置；按钮等文案等出现明确需求再做，这与上一轮审查的结论一致。
+- **noindex 页面的元数据**：404 页仍输出指向 `/404/` 的 canonical、`og:url` 和 BreadcrumbList（`src/layouts/Layout.astro:58,83`）。`noindex` 时不输出这三项；B 批修改 Layout 时处理。
+- **`<time>` 只用于日期**：项目的 `period`（如 "2022 – Present"）被包在不带 `datetime` 的 `<time>` 里，HTML 校验不通过（`src/pages/index.astro:207,268`、`src/pages/projects.astro:98`）。改为 `<span>`，随 B2 修改这些文件时处理。
+- **favicon 类型**：`src/layouts/Layout.astro:188` 写死 `type="image/svg+xml"`，但 `favicon` 可以配置成 `.ico` 或 `.png`。按扩展名推断类型，扩展名无法识别时不写 `type`；B 批处理。
+- **位图头像的分享图尺寸**：头像是位图且未配置 `ogImage` 时，`og:image:width/height` 取的是首页头像的显示尺寸（`hero.profileImageWidth/Height`，默认 160），不是图片文件的实际尺寸（`src/config/site.ts`）。改为只在用户配置了 `ogImageWidth/Height` 时声明尺寸，或在构建时读取实际尺寸；D1 调整个人资料时处理。
 
 ## 每批通用流程
 
@@ -315,12 +356,14 @@
 | --- | --- |
 | 日期偏移、404、SVG 分享图、`dd` 缩进、中文阅读时长 | A1–A5 |
 | 文章封面未受保护、保护规则传不到下游、内部文档被同步、README 被覆盖 | A6 |
+| 日期断言只认 ASCII 数字、站点自备的分享图被判失败、单元测试收集到 worktree 里的文件 | A7 |
 | 一个页面三个名字 | B1 |
-| 同一事物多种叫法、论文分组的标题与标签 | B2 |
+| 同一事物多种叫法、论文分组的标题与标签、About 导航与小节标题不一致 | B2 |
 | 无法关闭栏目、缺少空状态 | B3 |
 | 状态标签显示原始值 | B4、D3 |
 | 可配置范围不统一、演示口吻的兜底文案 | B5 |
 | 本人署名、链接字段、手动精选、`public` 的语义 | C1–C4 |
+| BibTeX 的 LaTeX 写法原样显示、非数字年份导致构建失败 | C5、C6 |
 | About 缺简介 / CV / 联系方式、同一信息多处维护、首页 meta 描述 | D1 |
 | 项目无法关联论文和文章 | D2 |
 | `order` 必填、`status` 需手动维护 | D3 |
@@ -329,3 +372,5 @@
 | 缺少 RSS | D6 |
 | 页头有三套体系、首页区块标题不一致 | E1 |
 | "Other offerings" 位置、手机端详情页顺序、About 两套模板、演示封面 | E2–E5 |
+| 字体依赖 Google Fonts 且阻塞渲染 | 决策 D6、E6 |
+| 404 页的 canonical 与面包屑、`<time>` 包着非日期文本、favicon 类型写死、位图头像的分享图尺寸 | 随批处理 |

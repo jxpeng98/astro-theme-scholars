@@ -116,7 +116,7 @@ Run `pnpm verify` after editing content. It checks that every published source e
 
 `pnpm build` clears Astro's content cache before building. This prevents previously published entries from surviving in the cache after the last file in a collection is deleted.
 
-Run `pnpm test:content` for a focused check after changing content loaders, routes, or shared templates. It builds isolated copies with its own entries and generated image, covering nested entries, MDX expressions and tables, drafts, missing covers, a single publication category, and empty collections. It also verifies that the checker rejects a missing detail page. The command leaves your actual content untouched and does not depend on keeping the demo entries or covers. CI, releases, and template updates include it through `pnpm verify`.
+Run `pnpm test:content` for a focused check after changing content loaders, routes, or shared templates. It builds isolated copies with its own entries and generated image, covering nested entries, MDX expressions and tables, drafts, missing covers, a single publication category, empty collections, Thai dates, and a site-provided `/og-profile.png`. It also verifies that the checker rejects a missing detail page. The command leaves your actual content untouched and does not depend on keeping the demo entries or covers. CI, releases, and template updates include it through `pnpm verify`.
 
 Long URLs in article bodies wrap within the reading column. Wide Markdown tables scroll horizontally within their own area; keyboard users can focus a table and use the arrow keys. This behavior is shared by posts, projects, and teaching details.
 
