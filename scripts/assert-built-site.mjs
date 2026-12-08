@@ -1,6 +1,8 @@
+import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import sharp from "sharp";
 import { parse } from "yaml";
 
 const root = process.argv[2] ? pathToFileURL(`${resolve(process.argv[2])}/`) : new URL("../dist/", import.meta.url);
@@ -59,6 +61,40 @@ function canonicalUrl(html) {
 	return readAttribute(html, /<link rel="canonical" href="([^"]+)"/);
 }
 
+function portraitUrl(html) {
+	const json = readAttribute(html, /<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+	return JSON.parse(json || "{}")["@graph"]?.find((node) => node["@type"] === "Person")?.image?.url;
+}
+
+const dateOptions = { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" };
+
+// Year and day as the page language writes them, including other numerals and calendars.
+function utcDateParts(datetime, language) {
+	let format;
+	try {
+		format = new Intl.DateTimeFormat(language, dateOptions);
+	} catch {
+		format = new Intl.DateTimeFormat("en", dateOptions);
+	}
+	return format
+		.formatToParts(new Date(datetime))
+		.filter((part) => part.type === "year" || part.type === "day")
+		.map((part) => part.value);
+}
+
+function assertDisplayedDates(html, pageName) {
+	const language = readAttribute(html, /<html[^>]*\slang="([^"]+)"/) || "en";
+	for (const [, datetime, text] of html.matchAll(/<time[^>]*\sdatetime="(\d{4}-\d{2}-\d{2}[^"]*)"[^>]*>([\s\S]*?)<\/time>/g)) {
+		const numbers = text.match(/\p{Nd}+/gu) ?? [];
+		assert(
+			utcDateParts(datetime, language).every((part) => numbers.includes(part)),
+			`${pageName} page shows "${text.trim()}" for ${datetime}`,
+		);
+	}
+}
+
+const socialImages = new Map();
+
 function assertPageMetadata(html, pageName) {
 	const canonical = canonicalUrl(html);
 	const ogUrl = readAttribute(
@@ -68,6 +104,14 @@ function assertPageMetadata(html, pageName) {
 	const ogImage = readAttribute(
 		html,
 		/<meta property="og:image" content="([^"]+)"/,
+	);
+	socialImages.set(ogImage, {
+		width: Number(readAttribute(html, /<meta property="og:image:width" content="(\d+)"/)),
+		height: Number(readAttribute(html, /<meta property="og:image:height" content="(\d+)"/)),
+	});
+	assert(
+		!/\.svg$/i.test(ogImage) || ogImage !== portraitUrl(html),
+		`${pageName} page should share a raster image instead of the SVG portrait`,
 	);
 
 	assert(
@@ -133,6 +177,7 @@ assert(
 	"site title link should use its visible text as its accessible name",
 );
 const indexCanonical = assertPageMetadata(index, "home");
+assertDisplayedDates(index, "home");
 assert(
 	index.includes('"@type":"ProfilePage"') &&
 		index.includes('"@type":"Person"') &&
@@ -187,6 +232,7 @@ const detailCanonicals = [];
 for (const collection of ["posts", "projects", "teaching"]) {
 	const listing = await readDist(`${collection}/index.html`);
 	assertPageMetadata(listing, collection);
+	assertDisplayedDates(listing, collection);
 	if (collection !== "posts") {
 		assertOptionalFilterGroup(listing, collection);
 		assert(!main(listing).includes('target="_blank"'), `${collection} listings should link to internal details`);
@@ -204,6 +250,7 @@ for (const collection of ["posts", "projects", "teaching"]) {
 			assert(main(listing).includes(`href="/${collection}/${file.slice(0, -11)}"`), `${collection}/${file} needs a link from its index`);
 		}
 		detailCanonicals.push(assertPageMetadata(detail, `${collection}/${file}`));
+		assertDisplayedDates(detail, `${collection}/${file}`);
 		const source = decodeURIComponent(readAttribute(detail, /<meta name="content-source" content="([^"]+)"/));
 		assert(source && !builtSources.has(source), `detail ${collection}/${file} needs a unique content source`);
 		builtSources.add(source);
@@ -252,6 +299,24 @@ assert(
 		robots.includes(`Sitemap: ${new URL("sitemap-index.xml", indexCanonical)}`),
 	"robots.txt should be generated from the configured production URL",
 );
+const notFound = await readDist("404.html").catch(() => "");
+assert(
+	notFound.includes('<meta name="robots" content="noindex') && !sitemap.includes("/404"),
+	"404 page should exist and stay out of search indexes and the sitemap",
+);
+const profileCard = socialImages.get(new URL("og-profile.png", indexCanonical).href);
+if (profileCard) {
+	const card = await readFile(new URL("og-profile.png", root)).catch(() => undefined);
+	const metadata = card && (await sharp(card).metadata());
+	assert(
+		metadata
+			? metadata.format === "png" &&
+				(!profileCard.width || metadata.width === profileCard.width) &&
+				(!profileCard.height || metadata.height === profileCard.height)
+			: !existsSync(new URL(`.${new URL(portraitUrl(index)).pathname}`, root)),
+		"/og-profile.png should be a PNG with the width and height its pages declare",
+	);
+}
 
 const css = await readDistCss();
 assert(

@@ -1,7 +1,9 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { Image } from "astro:assets";
+import { formatDate } from "../lib/date";
 import { getReadingTimeMinutes } from "../lib/reading-time";
+import siteConfig from "../side.config";
 
 interface Props {
   post: CollectionEntry<"posts">;
@@ -13,11 +15,7 @@ const { post, variant = "compact", eager = false } = Astro.props;
 const featured = variant === "featured";
 const heroImage = post.data.heroImage;
 const tags = (post.data.tags ?? []).slice(0, featured ? 3 : 2);
-const publishedAt = post.data.publishedAt.toLocaleDateString("en-US", {
-  year: "numeric",
-  month: "short",
-  day: "numeric",
-});
+const publishedAt = formatDate(post.data.publishedAt, siteConfig.language);
 ---
 
 <a

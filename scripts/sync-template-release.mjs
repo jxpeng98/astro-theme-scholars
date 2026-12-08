@@ -273,14 +273,16 @@ if (fileURLToPath(import.meta.url) === process.argv[1]) {
 	const sourceConfig = (await pathExists(sourceConfigPath))
 		? JSON.parse(await readFile(sourceConfigPath, "utf8"))
 		: {};
+	// The downstream config is itself protected, so template additions must be merged here.
 	const result = await syncTemplateRelease({
 		sourceDir,
 		targetDir,
 		protectedPaths: [
+			...(sourceConfig.protected ?? []),
 			...(config.protected ?? []),
 			...(protectedPath ? [protectedPath] : []),
 		],
-		excludedPaths: config.exclude ?? [],
+		excludedPaths: [...(sourceConfig.exclude ?? []), ...(config.exclude ?? [])],
 		obsoletePaths: sourceConfig.remove ?? [],
 	});
 

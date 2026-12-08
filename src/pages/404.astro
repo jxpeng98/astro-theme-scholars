@@ -1,0 +1,28 @@
+---
+import Layout from "../layouts/Layout.astro";
+import siteConfig from "../side.config";
+
+const sectionLinks = siteConfig.navLinks.filter((link) => link.href !== "/");
+---
+
+<Layout title="Page not found" description="The requested page could not be found." noindex>
+  <div class="page-stack">
+    <header class="page-header">
+      <h1 class="page-title">Page not found</h1>
+      <p class="page-description">The page may have moved, or the address may be mistyped.</p>
+    </header>
+    <nav aria-label="Site sections">
+      <ul class="m-0 flex list-none flex-wrap gap-x-6 p-0">
+        <li>
+          <a href="/" class="action-link px-0">
+            <span class="i-mdi:arrow-left" aria-hidden="true"></span>
+            Back to home
+          </a>
+        </li>
+        {sectionLinks.map((link) => (
+          <li><a href={link.href} class="action-link px-0">{link.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</Layout>

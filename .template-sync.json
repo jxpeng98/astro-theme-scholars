@@ -7,10 +7,13 @@
 		"src/content/posts/**",
 		"src/content/projects/**",
 		"src/content/teaching/**",
+		"src/assets/posts/**",
 		"src/assets/projects/**",
 		"src/assets/teaching/**",
 		"public/profile.*",
 		"public/favicon.svg",
+		"README.md",
+		"README.zh-CN.md",
 		".env*",
 		".env.*"
 	],
@@ -19,7 +22,9 @@
 		".astro/**",
 		"dist/**",
 		"node_modules/**",
-		".pnpm-store/**"
+		".pnpm-store/**",
+		"docs/superpowers/**",
+		"docs/frontend-*.md"
 	],
 	"remove": [
 		"src/pages/posts/[slug].astro",

@@ -144,6 +144,34 @@ Course details.
 		await write('src/data/publications.bib', '% Empty library\n');
 		await buildAndCheck();
 		console.log('Passed: empty collections and empty bibliography.');
+
+		await write('site.config.ts', `import { defineSiteConfig } from "./src/config/site";
+
+export const siteConfig = defineSiteConfig({
+	author: "Regression Scholar",
+	siteUrl: "https://example.edu",
+	language: "th",
+	ogImage: "/og-profile.png",
+	ogImageWidth: 1200,
+	ogImageHeight: 630,
+	hero: { headline: "Regression headline.", subheadline: "Regression biography." },
+});
+
+export default siteConfig;
+`);
+		await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#294652' } })
+			.png().toFile(join(fixture, 'public/og-profile.png'));
+		await write('src/content/posts/regression/dated.md', `---
+title: Dated note
+description: Thai dates use Buddhist Era years.
+publishedAt: 2024-07-12
+---
+Date fixture.
+`);
+		await buildAndCheck();
+		const card = await sharp(join(fixture, 'dist/og-profile.png')).metadata();
+		assert.deepEqual([card.width, card.height], [1200, 630], 'a site-provided /og-profile.png must be kept');
+		console.log('Passed: Thai dates and a site-provided social image.');
 	}
 } finally {
 	await rm(fixture, { recursive: true, force: true });
