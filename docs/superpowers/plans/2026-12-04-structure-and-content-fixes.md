@@ -101,7 +101,7 @@
 - [x] 分别在 `TZ=America/Los_Angeles` 和中文系统语言下构建，日期与 `datetime` 一致。
 - [x] 写 CHANGELOG 0.9.1，同步更新 README 中英文。
 - [x] A7 之后在 `TZ=America/Los_Angeles` 下重跑单元测试、`astro check`、构建、产物断言和内容变体，全部通过。加入两处样式修正后，以上检查和浏览器回归（Chromium、WebKit）都重跑过：只有上面提到的 “mobile menu” 用例在 Chromium 中偶发失败（单独重复 5 次失败 2 次），其余全部通过。
-- [ ] 打标签前把 CHANGELOG 0.9.1 的日期改成实际发版日期。
+- [x] 打标签前把 CHANGELOG 0.9.1 的日期改成实际发版日期（2026-12-08）。
 
 ---
 
