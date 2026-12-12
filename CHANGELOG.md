@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.9.2 - 2026-12-12
+
+### Fixes
+
+- Allowed remote SVG portraits to pass `pnpm verify`. The build still warns
+  that social platforms may skip SVG previews.
+- Limited date checks to the publication and update dates rendered by the
+  template. Markdown and MDX authors can now use text such as "tomorrow"
+  inside `<time>` elements.
+- Checked the exact 404 page path in the sitemap so valid URLs such as
+  `/posts/404-notes/` pass verification.
+
+### Upgrade notes
+
+- No configuration or content changes are required. If one of these checks
+  blocked a template update, run **Template Update** again.
+
 ## 0.9.1 - 2026-12-08
 
 ### Fixes

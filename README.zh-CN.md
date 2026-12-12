@@ -229,11 +229,11 @@ BibTeX 数据、内容条目、文章、项目与教学图片、头像、favicon
 与 robots 文件，并保留受保护的个人内容。
 
 ```bash
-git switch -c chore/template-update-v0.9.1
+git switch -c chore/template-update-v0.9.2
 
 template_dir="$(mktemp -d)"
 template_dir="$(cd "$template_dir" && pwd -P)"
-git clone --depth 1 --branch v0.9.1 \
+git clone --depth 1 --branch v0.9.2 \
   https://github.com/jxpeng98/astro-theme-scholars.git \
   "$template_dir"
 
@@ -254,7 +254,7 @@ git diff
 
 不要通过 `--allow-unrelated-histories` 合并模板仓库：
 [从模板创建的仓库有独立的 Git 历史](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-template-repository#about-template-repositories)。
-模板版本使用 SemVer 标签，例如 `v0.9.1`。
+模板版本使用 SemVer 标签，例如 `v0.9.2`。
 
 </details>
 
@@ -295,21 +295,21 @@ pnpm dev
 ```
 
 发布前统一 `package.json`、`.template-version` 和 `CHANGELOG.md` 最新条目的版本号，
-提交已审核的变更。将下面的 `v0.9.1` 替换为本次要发布的版本：
+提交已审核的变更。将下面的 `v0.9.2` 替换为本次要发布的版本：
 
 ```bash
 pnpm verify
 pnpm exec playwright install chromium firefox webkit
 pnpm test:browser
-node scripts/check-release.mjs --tag v0.9.1
+node scripts/check-release.mjs --tag v0.9.2
 git push origin main
 ```
 
 等待**同一提交**的 **Verify** 工作流通过，包括三种浏览器检查，再创建并推送标签：
 
 ```bash
-git tag -a v0.9.1 -m "v0.9.1"
-git push origin v0.9.1
+git tag -a v0.9.2 -m "v0.9.2"
+git push origin v0.9.2
 ```
 
 下游更新器直接读取 Git 标签，发布工作流失败也不会隐藏已推送的标签。

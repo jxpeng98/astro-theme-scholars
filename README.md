@@ -250,11 +250,11 @@ to `site.config.ts`, installs the compatibility entry and updater, and removes
 obsolete template-owned content and robots files while preserving protected content.
 
 ```bash
-git switch -c chore/template-update-v0.9.1
+git switch -c chore/template-update-v0.9.2
 
 template_dir="$(mktemp -d)"
 template_dir="$(cd "$template_dir" && pwd -P)"
-git clone --depth 1 --branch v0.9.1 \
+git clone --depth 1 --branch v0.9.2 \
   https://github.com/jxpeng98/astro-theme-scholars.git \
   "$template_dir"
 
@@ -277,7 +277,7 @@ Later releases can use the automatic updater.
 
 Don't merge the template with `--allow-unrelated-histories`:
 [repositories created from templates have independent histories](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-template-repository#about-template-repositories).
-Releases use SemVer tags such as `v0.9.1`.
+Releases use SemVer tags such as `v0.9.2`.
 
 </details>
 
@@ -322,14 +322,14 @@ pnpm dev
 ```
 
 Before releasing, align the versions in `package.json`, `.template-version`, and
-the latest `CHANGELOG.md` entry. Commit the reviewed changes. Replace `v0.9.1`
+the latest `CHANGELOG.md` entry. Commit the reviewed changes. Replace `v0.9.2`
 below with the version you're releasing:
 
 ```bash
 pnpm verify
 pnpm exec playwright install chromium firefox webkit
 pnpm test:browser
-node scripts/check-release.mjs --tag v0.9.1
+node scripts/check-release.mjs --tag v0.9.2
 git push origin main
 ```
 
@@ -337,8 +337,8 @@ Wait for **Verify** to pass on that exact commit, including all three browsers,
 then tag it:
 
 ```bash
-git tag -a v0.9.1 -m "v0.9.1"
-git push origin v0.9.1
+git tag -a v0.9.2 -m "v0.9.2"
+git push origin v0.9.2
 ```
 
 Downstream updates read Git tags directly: a failed release workflow won't hide
