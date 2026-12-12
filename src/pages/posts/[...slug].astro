@@ -65,7 +65,7 @@ const heroImage = post.data.heroImage;
 						<div>
 							<dt class="text-ink-500 dark:text-paper-400">Published</dt>
 							<dd class="m-0 mt-1 font-mono text-ink-800 dark:text-paper-200">
-								<time datetime={post.data.publishedAt.toISOString()}>
+								<time data-post-date datetime={post.data.publishedAt.toISOString()}>
 									{formatDate(post.data.publishedAt, siteConfig.language)}
 								</time>
 							</dd>
@@ -78,7 +78,7 @@ const heroImage = post.data.heroImage;
 							<div>
 								<dt class="text-ink-500 dark:text-paper-400">Updated</dt>
 								<dd class="m-0 mt-1 font-mono text-ink-800 dark:text-paper-200">
-									<time datetime={post.data.updatedAt.toISOString()}>
+									<time data-post-date datetime={post.data.updatedAt.toISOString()}>
 										{formatDate(post.data.updatedAt, siteConfig.language)}
 									</time>
 								</dd>

@@ -66,6 +66,11 @@ function portraitUrl(html) {
 	return JSON.parse(json || "{}")["@graph"]?.find((node) => node["@type"] === "Person")?.image?.url;
 }
 
+function isLocalAsset(href, canonical) {
+	const url = new URL(href);
+	return url.origin === new URL(canonical).origin && existsSync(new URL(`.${url.pathname}`, root));
+}
+
 const dateOptions = { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" };
 
 // Year and day as the page language writes them, including other numerals and calendars.
@@ -84,7 +89,11 @@ function utcDateParts(datetime, language) {
 
 function assertDisplayedDates(html, pageName) {
 	const language = readAttribute(html, /<html[^>]*\slang="([^"]+)"/) || "en";
-	for (const [, datetime, text] of html.matchAll(/<time[^>]*\sdatetime="(\d{4}-\d{2}-\d{2}[^"]*)"[^>]*>([\s\S]*?)<\/time>/g)) {
+	// Authors can use <time> with arbitrary prose in Markdown and MDX.
+	for (const [, attributes, text] of html.matchAll(/<time\b([^>]*)>([\s\S]*?)<\/time>/g)) {
+		if (!/\sdata-post-date(?:\s|=|$)/.test(attributes)) continue;
+		const datetime = readAttribute(attributes, /\sdatetime="([^"]+)"/);
+		assert(datetime, `${pageName} page needs a datetime for each post date`);
 		const numbers = text.match(/\p{Nd}+/gu) ?? [];
 		assert(
 			utcDateParts(datetime, language).every((part) => numbers.includes(part)),
@@ -110,8 +119,8 @@ function assertPageMetadata(html, pageName) {
 		height: Number(readAttribute(html, /<meta property="og:image:height" content="(\d+)"/)),
 	});
 	assert(
-		!/\.svg$/i.test(ogImage) || ogImage !== portraitUrl(html),
-		`${pageName} page should share a raster image instead of the SVG portrait`,
+		!/\.svg$/i.test(ogImage) || ogImage !== portraitUrl(html) || !isLocalAsset(ogImage, canonical),
+		`${pageName} page should share a raster image instead of the local SVG portrait`,
 	);
 
 	assert(
@@ -286,10 +295,11 @@ for (const collection of ["posts", "projects", "teaching"]) {
 }
 
 const sitemap = await readDist("sitemap-0.xml");
+const sitemapUrls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), ([, url]) => url.trim());
 assert(
 	[indexCanonical, aboutCanonical, researchCanonical, ...detailCanonicals]
 		.filter(Boolean)
-		.every((url) => sitemap.includes(url)),
+		.every((url) => sitemapUrls.includes(url)),
 	"sitemap should use the configured production URL",
 );
 const robots = await readDist("robots.txt");
@@ -301,7 +311,8 @@ assert(
 );
 const notFound = await readDist("404.html").catch(() => "");
 assert(
-	notFound.includes('<meta name="robots" content="noindex') && !sitemap.includes("/404"),
+	notFound.includes('<meta name="robots" content="noindex') &&
+		!sitemapUrls.some((url) => /^\/404(?:\.html|\/)?$/.test(new URL(url).pathname)),
 	"404 page should exist and stay out of search indexes and the sitemap",
 );
 const profileCard = socialImages.get(new URL("og-profile.png", indexCanonical).href);
@@ -313,7 +324,7 @@ if (profileCard) {
 			? metadata.format === "png" &&
 				(!profileCard.width || metadata.width === profileCard.width) &&
 				(!profileCard.height || metadata.height === profileCard.height)
-			: !existsSync(new URL(`.${new URL(portraitUrl(index)).pathname}`, root)),
+			: !isLocalAsset(portraitUrl(index), indexCanonical),
 		"/og-profile.png should be a PNG with the width and height its pages declare",
 	);
 }

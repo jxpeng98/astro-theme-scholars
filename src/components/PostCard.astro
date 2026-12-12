@@ -59,7 +59,7 @@ const publishedAt = formatDate(post.data.publishedAt, siteConfig.language);
 
     <div class:list={["flex min-w-0 flex-1 flex-col", !featured && heroImage && "pt-4"]}>
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-ink-500 dark:text-paper-400">
-        <time datetime={post.data.publishedAt.toISOString()} class="tabular-nums">
+        <time data-post-date datetime={post.data.publishedAt.toISOString()} class="tabular-nums">
           {publishedAt}
         </time>
         <span aria-hidden="true">/</span>
